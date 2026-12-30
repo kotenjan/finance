@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<title>Finance</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<style>
+/* Stejný vzhled jako kalendář a úkoly */
+:root { --bg:#101216; --fg:#f2f3f5; --dim:#989da8; --line:#262a32; --field:#1b1f26; --red:#ff7a70; }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+body { height:100dvh; max-width:720px; margin:0 auto; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,sans-serif; }
+button, textarea, input, select { font:inherit; color:inherit; }
+button { padding:0; border:0; background:none; cursor:pointer; text-align:inherit; }
+:focus-visible { outline:2px solid #5aa9ff; outline-offset:2px; }
+header { flex:none; display:flex; align-items:center; gap:4px; padding:12px 12px 10px 8px; border-bottom:1px solid var(--line); }
+header .step { flex:none; width:40px; height:44px; font-size:28px; line-height:1; text-align:center; color:var(--dim); }
+header .step:disabled { opacity:.2; cursor:default; }
+header div { flex:1; min-width:0; }
+h1 { font-size:24px; line-height:1.2; }
+#sum { color:var(--dim); font-size:14px; }
+#plan { flex:none; padding:10px 16px; border-radius:20px; background:var(--field); font-weight:600; }
+h1::first-letter { text-transform:uppercase; }
+main { touch-action:pan-y; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 20px 24px; }
+h2 { margin:26px 0 10px; font-size:15px; font-weight:600; color:var(--dim); }
+small, .dim { color:var(--dim); font-size:13px; }
+.row { display:block; width:100%; padding:12px 0; border-bottom:1px solid var(--line); }
+.left { animation:left .2s ease-out; } .right { animation:right .2s ease-out; }
+@keyframes left { from { transform:translateX(-40px); opacity:0; } }
+@keyframes right { from { transform:translateX(40px); opacity:0; } }
+.hero { font-size:44px; font-weight:700; line-height:1.1; letter-spacing:-1px; white-space:nowrap; }
+.line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; }
+.name { font-weight:600; overflow-wrap:anywhere; }
+.name::before { content:""; display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:3px; background:var(--c); }
+.num { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.st { font-size:13px; font-weight:600; }
+.ok { color:#5fd08a; } .fast { color:#fbb315; } .over { color:var(--red); }
+.card { display:block; width:100%; padding:14px; border-radius:18px; background:var(--field); }
+.meter { position:relative; height:10px; margin:8px 0 6px; border-radius:5px; background:#2b303a; }
+.meter i { position:absolute; inset:0 auto 0 0; border-radius:5px; background:var(--c); }
+.meter b { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--fg); }
+svg { display:block; width:100%; height:auto; overflow:visible; touch-action:pan-y; }
+svg text { fill:var(--dim); font:11px system-ui; }
+.tip { min-height:20px; margin-top:4px; font-size:13px; color:var(--dim); }
+.pay { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+.pay > div:first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+.pay small { display:block; }
+.pay .num { font-weight:600; text-align:right; }
+.pay select { display:block; max-width:150px; margin:4px 0 0 auto; padding:6px 8px; border:1px solid var(--line); border-radius:10px; background:var(--field); font-size:16px; }
+details { margin-top:22px; }
+summary { padding:8px 0; color:var(--dim); font-weight:600; cursor:pointer; }
+.gap { margin-top:18px; }
+
+#say { flex:none; display:flex; align-items:flex-start; gap:10px; max-height:38dvh; margin:8px 12px 0; padding:12px 8px 12px 16px; overflow-y:auto; border-radius:16px; background:var(--field); }
+#say p { flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+#say button { flex:none; margin:-4px 0; padding:4px 8px; font-weight:600; }
+#say .x { color:var(--dim); }
+@media (prefers-reduced-motion:reduce) { .left, .right { animation:none; } }
+#new { flex:none; display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); }
+#text { flex:1; min-width:0; max-height:140px; padding:12px 18px; resize:none; border:1px solid var(--line); border-radius:24px; background:var(--field); field-sizing:content; }
+::placeholder { color:var(--dim); opacity:1; }
+#send { flex:none; width:48px; height:48px; border-radius:50%; background:var(--fg); color:var(--bg); font-size:22px; text-align:center; }
+#send:disabled { opacity:.35; cursor:default; }
+
+dialog { width:min(100% - 24px, 520px); max-height:calc(100dvh - 40px); margin:auto; padding:20px; border:1px solid var(--line); border-radius:22px; background:#16191f; color:var(--fg); overflow-y:auto; }
+dialog:focus { outline:none; }
+dialog::backdrop { background:#000a; }
+dialog label { display:block; margin-bottom:14px; color:var(--dim); font-size:14px; }
+dialog input { display:block; width:100%; min-height:48px; margin-top:5px; padding:11px 14px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--fg); font-size:16px; }
+.cat { margin:10px 0; padding:12px; border-radius:14px; background:var(--field); }
+.cat > div { display:flex; gap:8px; }
+.cat label { flex:1; min-width:0; margin:0; }
+.cat label:nth-child(2) { flex:0 0 110px; }
+.cat input { background:#101216; }
+.cat .low { justify-content:flex-end; margin:6px 0 -6px; }
+.cat button { padding:8px; color:var(--red); }
+.wideb { display:block; width:100%; margin-top:14px; padding:13px; border-radius:24px; background:var(--field); font-weight:600; text-align:center; }
+.main { background:var(--fg); color:var(--bg); }
+ol { padding-left:20px; margin:0 0 14px; } li { margin:6px 0; } a { color:#5aa9ff; }
+</style>
+</head>
+<body>
+<header><button class="step" id="prev" aria-label="Předchozí měsíc" disabled>‹</button><button class="step" id="next" aria-label="Další měsíc" disabled>›</button><div><h1>Finance</h1><p id="sum">Načítám…</p></div><button id="plan">Plán</button></header>
+<main></main>
+<div id="say" role="status" hidden></div>
+<form id="new">
+  <textarea id="text" rows="1" maxlength="4000" placeholder="Uprav nebo se zeptej" aria-label="Napiš, co přesunout nebo upravit" enterkeyhint="send"></textarea>
+  <button id="send" aria-label="Odeslat">↑</button>
+</form>
+<dialog id="detail" tabindex="-1" aria-label="Detail kategorie"></dialog>
+<dialog id="setup" tabindex="-1" aria-label="Plán">
+  <form id="budget">
+    <label>Měsíční rozpočet na utrácení (Kč)<input id="total" aria-describedby="totalhelp" type="number" inputmode="numeric" min="0" max="10000000" step="1" required></label>
+    <p class="dim" id="totalhelp">Kolik ti zbývá na běžné výdaje po zaplacení nájmu a předplatného. Celý se rozdělí mezi kategorie.</p>
+    <label class="gap">Den výplaty<input id="reset" aria-describedby="resethelp" type="number" inputmode="numeric" min="1" max="31" step="1" required></label>
+    <p class="dim" id="resethelp">Od tohoto dne v měsíci se rozpočet počítá znovu od nuly. V kratším měsíci platí jeho poslední den.</p>
+    <h2>Kategorie</h2>
+    <p class="dim">Když limit necháš prázdný, odhadne ho Claude.</p>
+    <div id="cats"></div>
+    <button type="button" class="wideb" id="add">+ Přidat kategorii</button>
+    <p id="left" class="gap" role="status"></p>
+    <button class="wideb main">Uložit</button>
+    <button type="button" class="wideb close">Zavřít</button>
+  </form>
+  <details id="mail"><summary>Schránka s maily z banky</summary>
+    <p class="dim" id="mailstate"></p>
+    <ol>
+      <li>U Gmailu zapni dvoufázové ověření a vytvoř <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">heslo aplikace</a>.</li>
+      <li>U ostatních schránek povol IMAP. Když máš dvoufázové ověření, taky vytvoř heslo aplikace.</li>
+      <li>Heslo zůstane jen v téhle appce a maily se jen čtou.</li>
+    </ol>
+    <form id="login">
+      <label>E-mail<input id="address" type="email" required autocomplete="off"></label>
+      <label>Heslo aplikace<input id="password" type="password" required autocomplete="off"></label>
+      <label>IMAP server (jen u méně známých schránek)<input id="server" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="imap.…"></label>
+      <button class="wideb main">Připojit schránku</button>
+    </form>
+  </details>
+</dialog>
+<script src="/chat.js"></script>
+<script>
+const $ = s => document.querySelector(s), main = $('main'), say = $('#say'), text = $('#text'), setup = $('#setup'), sheet = $('#detail');
+const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== '')); return e; };
+const tap = (e, f) => { e.type = 'button'; e.onclick = f; return e; };
+const num = n => Math.round(n / 100).toLocaleString('cs-CZ'), kc = n => num(n) + ' Kč';
+const short = n => (n / 100000).toLocaleString('cs-CZ', {maximumFractionDigits: 1});
+const monthName = (m, form) => new Date(m + '-15').toLocaleDateString('cs-CZ', {month: form});
+const colored = (e, c) => { e.style.setProperty('--c', c.color); return e; };
+const name = c => colored(h('span', 'name', c.name), c);
+const SPECIAL = {skip: 'Nepočítá se'};
+const shortDate = t => t.getDate() + '. ' + (t.getMonth() + 1) + '.', noon = iso => new Date(iso + 'T12:00');
+const dateOf = d => { const t = noon(D.from); t.setDate(t.getDate() + d - 1); return t; }; // kolikátý den období na datum
+let D = null, showAll = false, turn = 0, month = null; // month: null je ten aktuální
+const address = path => month ? path + '?month=' + month : path, past = () => D.month !== D.this_month;
+
+function status(c) {
+  if (c.status === 'over') return h('div', 'st over', '! ' + kc(c.spent - c.limit) + ' přes limit');
+  if (c.status === 'fast') return h('div', 'st fast', '▲ ' + kc(c.spent - c.now) + ' nad plánem');
+  return h('div', 'st ok', '✓ ' + kc(c.now - c.spent) + (past() ? ' pod limitem' : ' pod plánem'));
+}
+function meter(c) {
+  const top = Math.max(c.limit, c.spent, 1), m = colored(h('div', 'meter'), c), fill = h('i');
+  fill.style.width = Math.max(0, c.spent / top * 100) + '%';
+  m.append(fill);
+  if (!past()) { const mark = h('b'); mark.style.left = c.now / top * 100 + '%'; m.append(mark); }
+  return m;
+}
+// Plán přibývá každý den stejně.
+const planned = (c, d) => c.limit * d / D.days;
+
+// Skutečnost plnou čarou, plán čárkovaně. Prst nebo myš ukáže den.
+function chart(c, H = 150) {
+  const W = 340, L = 30, B = 18, top = Math.max(c.limit, ...c.daily, 1) * 1.08;
+  const x = d => L + (W - L - 6) * (d - 1) / (D.days - 1), y = v => H - B - (H - B - 8) * Math.max(0, v) / top;
+  const line = c.daily.map((v, i) => (i ? 'L' : 'M') + x(i + 1).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+  const plan = 'M' + x(1) + ' ' + y(planned(c, 1)) + 'L' + x(D.days) + ' ' + y(c.limit);
+  const grid = [0, .5, 1].map(f => '<line x1="' + L + '" x2="' + W + '" y1="' + y(c.limit * f) + '" y2="' + y(c.limit * f) + '" stroke="#262a32"/><text x="0" y="' + (y(c.limit * f) + 4) + '">' + short(c.limit * f) + '</text>').join('')
+    + [1, 10, 20, D.days].map(d => '<text x="' + x(d) + '" y="' + H + '" text-anchor="' + (d === 1 ? 'start' : d === D.days ? 'end' : 'middle') + '">' + dateOf(d).getDate() + '.</text>').join('');
+  const box = h('div');
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + grid + '<path d="' + plan + '" fill="none" stroke="#989da8" stroke-width="1.5" stroke-dasharray="4 4"/><path d="' + line + '" fill="none" stroke="' + c.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><line class="cur" y1="8" y2="' + (H - B) + '" stroke="#f2f3f5" stroke-opacity="0"/><circle cx="' + x(D.day) + '" cy="' + y(c.spent) + '" r="4.5" fill="' + c.color + '" stroke="#101216" stroke-width="2"/></svg>';
+  const svg = box.firstChild, cur = svg.querySelector('.cur');
+  svg.setAttribute('aria-label', c.name + ': utraceno ' + kc(c.spent) + ' z ' + kc(c.limit));
+  const rest = '— skutečnost   - - plán   (tisíce Kč)', tip = h('div', 'tip', rest);
+  svg.onpointermove = svg.onpointerdown = e => {
+    const r = svg.getBoundingClientRect(), d = Math.min(D.day, Math.max(1, Math.round(((e.clientX - r.left) / r.width * W - L) / (W - L - 6) * (D.days - 1)) + 1));
+    cur.setAttribute('x1', x(d)); cur.setAttribute('x2', x(d)); cur.setAttribute('stroke-opacity', .5);
+    tip.textContent = shortDate(dateOf(d)) + ': utraceno ' + kc(c.daily[d - 1]) + ', plán ' + kc(planned(c, d));
+  };
+  svg.onpointerleave = () => { cur.setAttribute('stroke-opacity', 0); tip.textContent = rest; };
+  box.append(tip);
+  return box;
+}
+function months(c) {
+  const label = (m, form) => D.reset === 1 ? monthName(m.month, form) : shortDate(noon(m.from));
+  const all = [...c.history, {month: D.month, from: D.from, spent: c.spent}], top = Math.max(c.base, ...all.map(m => m.spent), 1), W = 340, H = 100, step = W / 6, y = v => H - 32 - (H - 38) * Math.max(0, v) / top;
+  const box = h('div');
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + all.map((m, i) => { const mid = i * step + step / 2, over = m.spent > c.base;
+    return '<rect x="' + (i * step + 8) + '" width="' + (step - 16) + '" y="' + y(m.spent) + '" height="' + Math.max(1, H - 32 - y(m.spent)) + '" rx="4" fill="' + c.color + '" opacity="' + (i === all.length - 1 ? 1 : .55) + '"/><text x="' + mid + '" y="' + (H - 16) + '" text-anchor="middle">' + label(m, 'short') + '</text><text x="' + mid + '" y="' + H + '" text-anchor="middle" style="fill:' + (over ? '#ff7a70' : '#c9cdd4') + '">' + (over ? '! ' : '') + short(m.spent) + '</text>'; }).join('')
+    + '<line x1="0" x2="' + W + '" y1="' + y(c.base) + '" y2="' + y(c.base) + '" stroke="#f2f3f5" stroke-opacity=".6" stroke-dasharray="4 4"/></svg>';
+  box.firstChild.setAttribute('aria-label', c.name + ' po měsících: ' + all.map(m => label(m, 'long') + ' ' + kc(m.spent)).join(', '));
+  return box;
+}
+function payment(p) {
+  const pick = h('select');
+  pick.setAttribute('aria-label', 'Kategorie platby ' + p.who);
+  if (p.category === null) pick.append(new Option('Nezařazeno', '', true, true));
+  for (const c of [...D.categories, ...Object.entries(SPECIAL).map(([id, name]) => ({id, name}))]) pick.append(new Option(c.name, c.id, false, c.id === p.category));
+  pick.onchange = () => { const to = pick.selectedOptions[0].text; sheet.close(); change([{op: 'move', payments: [p.id], category: to}], p.who + ' → ' + to + (p.card ? '. Další platby odsud půjdou taky tam.' : '')); };
+  const day = new Date(p.at).toLocaleDateString('cs-CZ', {day: 'numeric', month: 'numeric'});
+  return h('div', 'pay', h('div', '', p.who, h('small', '', [day, p.place, p.original].filter(Boolean).join(' · ')), p.note && p.note !== p.who ? h('small', '', p.note) : null),
+    h('div', 'num', (p.amount > 0 ? '+' : '') + (p.amount / 100).toLocaleString('cs-CZ', {minimumFractionDigits: p.amount % 100 ? 2 : 0}) + ' Kč', pick));
+}
+function detail(c) {
+  sheet.replaceChildren(h('div', 'line', name(c), h('span', 'num', kc(c.spent) + ' z ' + kc(c.limit))), meter(c), status(c),
+    ...(c.limit !== c.base ? [h('div', 'dim', 'Původní limit ' + kc(c.base) + ', upravený podle ostatních kategorií.')] : []),
+    h('h2', '', 'Průběh měsíce'), chart(c), h('h2', '', (D.reset === 1 ? 'Po měsících' : 'Od výplaty k výplatě') + ' (tisíce Kč, čárkovaně limit)'), months(c), h('h2', '', 'Platby'),
+    ...(c.payments.length ? c.payments.map(payment) : [h('p', 'dim', 'Zatím žádné.')]), tap(h('button', 'wideb main', 'Zavřít'), () => sheet.close()));
+  sheet.showModal();
+  sheet.focus();
+  sheet.scrollTop = 0;
+}
+
+function draw() {
+  const year = D.month.slice(0, 4) === D.this_month.slice(0, 4) ? '' : ' ' + D.month.slice(0, 4);
+  $('h1').textContent = D.reset === 1 ? monthName(D.month, 'long') + year : shortDate(noon(D.from)) + ' – ' + shortDate(noon(D.to));
+  $('#prev').disabled = D.month <= D.first_month;
+  $('#next').disabled = !past();
+  $('#sum').textContent = past() ? 'celý měsíc' + (D.reset === 1 ? '' : year) : 'den ' + D.day + ' z ' + D.days + (!D.connected ? ' · schránka není připojená' : D.error ? ' · ' + D.error : '');
+  const at = D.checked && new Date(D.checked * 1000).toLocaleTimeString('cs-CZ', {hour: 'numeric', minute: '2-digit'});
+  $('#mailstate').textContent = !D.connected ? 'Zatím není připojená.' : D.error || (at ? 'Připojeno ✓ Zkontrolováno v ' + at + '. Mailů ve schránce: ' + D.inbox + '.' : 'Připojeno, načítám maily…');
+  if (!D.categories.length) {
+    main.replaceChildren(h('div', 'card', h('b', '', 'Založ si kategorie'), h('p', 'dim', 'Vyplň měsíční rozpočet a vytvoř si vlastní kategorie. Limity zadáš, nebo je odhadne Claude. Platby pak třídí sám.'), tap(h('button', 'wideb main', 'Nastavit plán'), openSetup)), ...every());
+    return;
+  }
+  const over = D.categories.filter(c => c.spent > c.base), cut = D.categories.filter(c => c.limit < c.base), unsorted = D.rest.filter(p => p.category === null);
+  const now = D.limit * D.day / D.days, all = {name: 'Celkem', color: '#f2f3f5', limit: D.limit, spent: D.spent, now, daily: D.daily, status: D.spent > D.limit ? 'over' : D.spent > now ? 'fast' : 'ok'};
+  main.replaceChildren(h('div', 'line', h('div', 'hero', kc(D.spent)), h('span', 'dim', 'z ' + kc(D.limit))), status(all), h('div', 'gap', chart(all, 190)),
+    ...(unsorted.length ? [h('h2', '', 'Nezařazené'), ...unsorted.map(payment)] : []),
+    h('div', 'gap', ...D.categories.map(c => tap(h('button', 'row', h('div', 'line', name(c), h('span', 'num', kc(c.spent), h('span', 'dim', ' / ' + kc(c.limit)))), meter(c), status(c)), () => detail(c)))),
+    ...(past() ? [] : [h('p', 'dim', 'Bílá čárka ukazuje, kde máš být dnes. Klepnutím na kategorii otevřeš graf a platby.')]),
+    ...(over.length || cut.length ? [h('div', 'card gap', h('b', '', 'Limity se přepočítaly'), h('div', 'dim', (over.length ? 'Nad plán: ' + over.map(c => c.name + ' +' + kc(c.spent - c.base)).join(', ') + '. ' : '') + (cut.length ? 'Ubralo se: ' + cut.map(c => c.name + ' −' + kc(c.base - c.limit)).join(', ') + '. ' : '') + (D.missing ? 'Na ' + kc(D.missing) + ' už nebylo kde ubrat.' : '')))] : []), ...every());
+}
+function every() {
+  const list = [...D.categories.flatMap(c => c.payments), ...D.rest].sort((a, b) => b.at.localeCompare(a.at)), out = [];
+  if (list.length) { const box = h('details', '', h('summary', '', 'Všechny platby v měsíci: ' + list.length), ...list.map(payment)); box.open = showAll; box.ontoggle = () => showAll = box.open; out.push(box); }
+  else out.push(h('p', 'dim gap', past() ? 'V tomhle měsíci není žádná platba.' : 'Tento měsíc zatím nepřišla žádná platba.'));
+  if (D.other.length) out.push(h('details', '', h('summary', '', 'Maily z banky, které nejsou platba nebo je neumím přečíst: ' + D.other.length), ...D.other.map(m => h('p', 'dim', new Date(m.at).toLocaleDateString('cs-CZ') + ' ' + m.subject))));
+  return out;
+}
+
+function tell(message, undo) {
+  const close = tap(h('button', 'x', '✕'), () => say.hidden = true);
+  close.setAttribute('aria-label', 'Zavřít');
+  say.replaceChildren(h('p', '', message), ...(undo ? [tap(h('button', '', 'Vrátit'), async () => { if (await post('/undo', {})) say.hidden = true; })] : []), close);
+  say.hidden = false;
+}
+async function post(path, body) {
+  turn++; // odpověď na dřívější načtení už nesmí přepsat novější stav
+  try {
+    const r = await fetch(address(path), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(r.status);
+    const out = await r.json();
+    D = out;
+    draw();
+    setTimeout(load, 20_000); // Claude mezitím třídí platby
+    return out;
+  } catch {
+    tell('Appka neodpovídá. Zkontroluj připojení.');
+    return null;
+  }
+}
+async function change(changes, message) {
+  const out = await post('/change', {changes});
+  if (out) tell(out.ok ? message : 'Tohle se nepovedlo, něco se mezitím změnilo.', out.ok);
+}
+async function load() {
+  if (document.hidden || sheet.open || setup.open || main.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+  const mine = turn;
+  try {
+    const r = await fetch(address('/budget.json'));
+    if (!r.ok) throw new Error(r.status);
+    const got = await r.json();
+    if (mine !== turn) return;
+    D = got;
+    draw();
+  } catch { if (!D) $('#sum').textContent = 'Appka neodpovídá. Zkontroluj připojení.'; }
+}
+// Listování mezi měsíci: šipky nahoře nebo přejetí prstem, doprava zpět a doleva dopředu.
+async function step(by) {
+  if (!D || (by < 0 ? $('#prev') : $('#next')).disabled) return;
+  const old = month, [y, m] = D.month.split('-').map(Number), to = new Date(Date.UTC(y, m - 1 + by, 15)).toISOString().slice(0, 7);
+  month = to >= D.this_month ? null : to;
+  turn++;
+  await load();
+  if (D.month !== to) { month = old; return; } // nenačetlo se, zůstává původní
+  main.scrollTop = 0;
+  main.className = '';
+  void main.offsetWidth; // jinak by se animace podruhé nespustila
+  main.className = by < 0 ? 'left' : 'right';
+}
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+let from = null;
+main.addEventListener('touchstart', e => from = e.touches.length === 1 ? e.touches[0] : null, {passive: true});
+main.addEventListener('touchend', e => {
+  const x = from ? e.changedTouches[0].clientX - from.clientX : 0, y = from ? e.changedTouches[0].clientY - from.clientY : 0;
+  from = null;
+  if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) step(x > 0 ? -1 : 1);
+}, {passive: true});
+
+const chat = makeChat({
+  examples: ['kolik mi zbývá na jídlo?', 'přesuň 500 z dárků do zábavy', 'odhadni mi limity'],
+  url: address,
+  done(out) { turn++; say.hidden = true; D = out; draw(); setTimeout(load, 20_000); }, // Claude mezitím třídí platby
+  refresh: load,
+  undo: () => post('/undo', {}),
+});
+
+function category(c = {}) {
+  const label = h('input'), limit = h('input'), row = h('div', 'cat');
+  Object.assign(label, {value: c.name ?? '', maxLength: 30, required: true, autocomplete: 'off', placeholder: 'třeba Jídlo'});
+  Object.assign(limit, {type: 'number', inputMode: 'numeric', min: 0, max: 10000000, step: 1, placeholder: 'odhad', value: c.base == null ? '' : Math.round(c.base / 100)});
+  row.empty = () => !limit.value;
+  row.read = () => ({...(c.id ? {id: c.id} : {}), name: label.value, limit: Number(limit.value)});
+  row.append(h('div', '', h('label', '', 'Název', label), h('label', '', 'Limit (Kč)', limit)), h('div', 'low', tap(h('button', '', 'Smazat'), () => { row.remove(); count(); })));
+  return row;
+}
+const rows = () => [...$('#cats').children].map(r => r.read());
+function count(problem) {
+  const sum = rows().reduce((s, c) => s + c.limit, 0), rest = $('#total').value - sum;
+  const spread = $('#total').value && sum && rest && ![...$('#cats').children].some(r => r.empty());
+  $('#left').textContent = typeof problem === 'string' ? problem : spread ? 'Limity se po uložení ' + (rest > 0 ? 'zvýší' : 'sníží') + ' dohromady o ' + kc(Math.abs(rest) * 100) + ', aby daly přesně celý rozpočet.' : '';
+  $('#left').className = 'gap ' + (typeof problem === 'string' ? 'over' : 'dim');
+  $('#add').hidden = $('#cats').children.length >= 8; // víc barev už od sebe nejde spolehlivě poznat
+}
+async function openSetup() {
+  if (!D) return;
+  if (past()) { month = null; turn++; await load(); if (past()) return; } // plán se mění od aktuálního měsíce, starší si nechávají svůj
+  $('#total').value = D.budget / 100 || '';
+  $('#reset').value = D.reset;
+  $('#cats').replaceChildren(...(D.categories.length ? D.categories.map(category) : [category()]));
+  $('#mail').open = !D.connected;
+  count();
+  setup.showModal();
+  setup.focus(); // jinak by hned vyjela klávesnice
+  setup.scrollTop = 0;
+}
+$('#plan').onclick = openSetup;
+$('#add').onclick = () => { $('#cats').append(category()); count(); $('#cats').lastChild.querySelector('input').focus(); };
+$('#budget').oninput = count;
+$('#budget').onsubmit = async e => {
+  e.preventDefault();
+  const names = rows().map(c => c.name.trim().toLowerCase());
+  if (new Set(names).size < names.length || names.some(n => n === 'nepočítá se')) return count('! Názvy se nesmí opakovat. Nepočítá se už appka má.');
+  const guess = [...$('#cats').children].filter(r => r.empty()).map(r => r.read().name.trim());
+  const out = await post('/change', {changes: [{op: 'set', budget: Number($('#total').value), reset: Number($('#reset').value), categories: rows()}]});
+  if (!out || !out.ok) return count('! Uložení se nepovedlo, zkontroluj názvy a částky.');
+  setup.close();
+  if (guess.length) chat.ask('Odhadni a nastav limity těchto kategorií, ostatní nech být: ' + guess.join(', '));
+  else tell('Plán uložen.', true);
+};
+$('#login').onsubmit = async e => {
+  e.preventDefault();
+  const button = $('#login button'), state = $('#mailstate');
+  button.disabled = true;
+  state.textContent = 'Zkouším se přihlásit…';
+  let problem = 'Přihlášení se nepovedlo, zkontroluj údaje.';
+  try {
+    const r = await fetch('/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address: $('#address').value, password: $('#password').value, server: $('#server').value})});
+    if (r.ok) problem = (await r.json()).problem;
+  } catch { problem = 'Appka neodpovídá.'; }
+  button.disabled = false;
+  state.textContent = problem || 'Připojeno ✓';
+  if (!problem) $('#login').reset();
+};
+$('.close').onclick = () => setup.close();
+for (const d of [sheet, setup]) d.onclick = e => { if (e.target === d && d === sheet) d.close(); };
+setup.onclose = sheet.onclose = () => load();
+document.onvisibilitychange = load;
+setInterval(load, 60_000);
+load();
+</script>
+</body>
+</html>
